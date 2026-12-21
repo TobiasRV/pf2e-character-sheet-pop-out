@@ -1,0 +1,21 @@
+body.detached > .window-app.pf2e-sheet-window {
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  transform: none !important;
+  margin: 0;
+}
+
+body.detached:has(> .pf2e-sheet-window) {
+  overflow: auto;
+}
+
+.pf2e-sheet-window > .window-header.draggable {
+  cursor: default;
+}
+
+.pf2e-sheet-window > .window-resizable-handle {
+  display: none;
+}

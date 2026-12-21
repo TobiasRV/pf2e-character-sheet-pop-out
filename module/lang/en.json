@@ -1,0 +1,7 @@
+{
+  "PF2eSheetWindow": {
+    "Open": "Pop out",
+    "Return": "Return",
+    "Error": "Could not detach the sheet. Allow pop-ups for Foundry and try again."
+  }
+}

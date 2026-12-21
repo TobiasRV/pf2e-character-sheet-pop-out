@@ -1,0 +1,24 @@
+name: Publish Foundry module
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and validate release
+        run: python3 build.py --github "$GITHUB_REPOSITORY" --tag "$GITHUB_REF_NAME"
+      - name: Publish manifest and ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/module.json dist/*.zip \
+            --verify-tag --title "PF2e Character Sheet Pop Out $GITHUB_REF_NAME" \
+            --notes "Foundry VTT manifest URL: https://github.com/$GITHUB_REPOSITORY/releases/latest/download/module.json"
