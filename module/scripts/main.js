@@ -4,17 +4,25 @@ const sessions = new Map();
 const buttonClass = "pf2e-toggle-window";
 const frameClass = "pf2e-sheet-window";
 
-Hooks.on("getCharacterSheetPF2eHeaderButtons", (sheet, buttons) => {
-  if (sheet.actor.type !== "character" || sheet.constructor.name !== "CharacterSheetPF2e") return;
+// Foundry calls hooks for each base class in the V1 inheritance chain.
+for (const name of ["ActorSheetPF2e", "ItemSheetPF2e"]) {
+  Hooks.on(`get${name}HeaderButtons`, addButton);
+  Hooks.on(`render${name}`, onRender);
+  Hooks.on(`close${name}`, onClose);
+}
+
+function addButton(sheet, buttons) {
+  // The compact attack panel also inherits from CharacterSheetPF2e.
+  if (sheet.constructor.name === "AttackPopout" || buttons.some(button => button.class === buttonClass)) return;
   buttons.unshift({
     class: buttonClass,
     label: "PF2eSheetWindow.Open",
     icon: "fa-solid fa-up-right-from-square",
     onclick: () => toggle(sheet)
   });
-});
+}
 
-Hooks.on("renderCharacterSheetPF2e", sheet => {
+function onRender(sheet) {
   const session = sessions.get(sheet);
   if (session?.win && !session.win.closed) session.win.document.title = sheet.title;
   const trigger = sheet.element[0]?.querySelector(`.window-header .${buttonClass}`);
@@ -28,12 +36,12 @@ Hooks.on("renderCharacterSheetPF2e", sheet => {
       trigger.click();
     });
   }
-});
+}
 
-Hooks.on("closeCharacterSheetPF2e", sheet => {
+function onClose(sheet) {
   if (menu?.sheet === sheet) closeMenu();
   restore(sheet);
-});
+}
 
 function updateButton(frame, detached) {
   const button = frame.querySelector(`.window-header .${buttonClass}`);
@@ -189,7 +197,7 @@ async function openSheet(sheet, floating) {
       }, 500);
     } else {
       // The manager calls close() on remaining applications after a lost window.
-      // Restore the V1 frame instead of letting it close the actor sheet.
+      // Restore the V1 frame instead of letting it close the sheet.
       manager.windows.get(session.id).applications.set(session.id, {
         options: { window: { resizable: false } },
         close: () => {

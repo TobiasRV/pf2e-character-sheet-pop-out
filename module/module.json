@@ -1,8 +1,8 @@
 {
   "id": "pf2e-character-sheet-pop-out",
   "title": "PF2e Character Sheet Pop Out",
-  "description": "Abre la ficha de personaje de Pathfinder 2e en una ventana independiente de Foundry.",
-  "version": "0.2.0",
+  "description": "Abre fichas de actores y objetos de Pathfinder 2e en una ventana independiente de Foundry.",
+  "version": "0.3.0",
   "compatibility": { "minimum": "14.369", "verified": "14.369", "maximum": "14" },
   "relationships": {
     "systems": [

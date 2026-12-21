@@ -1,6 +1,6 @@
 # PF2e Character Sheet Pop Out
 
-Permite mover la ficha estándar de un personaje de Pathfinder 2e a otra ventana o a un segundo monitor. La ficha sigue conectada a la misma partida. La ventana principal debe permanecer abierta.
+Permite mover las fichas de actores y objetos de Pathfinder 2e a otra ventana o a un segundo monitor. La ficha sigue conectada a la misma partida. La ventana principal debe permanecer abierta.
 
 ## Instalación
 
@@ -34,11 +34,11 @@ La opción flotante requiere un navegador compatible, como Chrome o Edge de escr
 
 **Volver** (**Return**) o cerrar la ventana externa devuelve la ficha al tablero. La **X de la ficha** cierra la ficha.
 
-El módulo mueve el formulario original a la ventana elegida. Conserva los permisos del usuario. No agrega controles a las fichas de PNJ ni a los paneles de ataques. Algunos diálogos y mensajes de chat pueden aparecer en la ventana principal.
+El módulo mueve el formulario original a la ventana elegida. Conserva los permisos del usuario. Funciona con personajes, PNJ (incluida la ficha simple), familiares, peligros, botín, vehículos, grupos, reinos y ejércitos. También admite fichas de objetos como armas, hechizos y dotes. El panel rápido de ataques queda excluido. Algunos diálogos y mensajes de chat pueden aparecer en la ventana principal.
 
 ## Pruebas
 
-Ejecutá `python test/smoke.py` desde el proyecto. Usa Chrome en modo headless, el gestor de ventanas y el script de ventana externa de la instalación local de Foundry, con una ficha simulada. No inicia sesión en ningún mundo. Las variables `CHROME` y `FOUNDRY_SCRIPTS` permiten indicar el ejecutable y el directorio de scripts de Foundry.
+Ejecutá `python test/smoke.py` desde el proyecto. Usa Chrome en modo headless, el gestor de ventanas y el script de ventana externa de la instalación local de Foundry, con fichas simuladas de personaje, PNJ y objeto. No inicia sesión en ningún mundo. Las variables `CHROME` y `FOUNDRY_SCRIPTS` permiten indicar el ejecutable y el directorio de scripts de Foundry.
 
 Para validar la integración en una partida de prueba, separá una ficha, cambiá de pestaña, editá los PG y comprobá el cambio en el token. Hacé una tirada y verificá el chat. Modificá los PG desde el tablero y comprobá la actualización en la ficha separada. Probá **Volver**, el cierre de la ventana externa y el cierre desde la ficha.
 

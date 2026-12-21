@@ -18,23 +18,33 @@ window.foundry = {
   utils: { randomID: () => crypto.randomUUID(), getRoute: () => new URL(".", location).href }
 };
 
-class CharacterSheetPF2e {
-  actor = { type: "character" };
+class Sheet {
   title = "Hero";
   element = [document.createElement("div")];
 }
 
-async function run() {
+class ActorSheetPF2e extends Sheet {}
+class CharacterSheetPF2e extends ActorSheetPF2e { actor = { type: "character" }; }
+class AttackPopout extends CharacterSheetPF2e {}
+class NPCSheetPF2e extends ActorSheetPF2e { actor = { type: "npc" }; }
+class ItemSheetPF2e extends Sheet {}
+class WeaponSheetPF2e extends ItemSheetPF2e { item = { type: "weapon" }; }
+
+async function run(SheetClass) {
   function check(condition, message) {
     if (!condition) throw new Error(message);
   }
-  const sheet = new CharacterSheetPF2e();
+  const excluded = [];
+  Hooks.callAll("getActorSheetPF2eHeaderButtons", new AttackPopout(), excluded);
+  check(!excluded.length, "ignore attack panel");
+  const sheet = new SheetClass();
+  const base = Object.getPrototypeOf(SheetClass).name;
   const frame = sheet.element[0];
   frame.className = "window-app";
   frame.innerHTML = '<header class="window-header"><a></a></header><input>';
   document.body.append(frame);
   const buttons = [];
-  Hooks.callAll("getCharacterSheetPF2eHeaderButtons", sheet, buttons);
+  Hooks.callAll(`get${base}HeaderButtons`, sheet, buttons);
   const button = frame.querySelector("a");
   button.className = buttons[0].class;
   check(buttons.length === 1, "single header button");
@@ -61,7 +71,7 @@ async function run() {
     }
   }
   const field = frame.querySelector("input");
-  field.addEventListener("change", () => sheet.hp = field.value);
+  field.addEventListener("change", () => sheet.value = field.value);
   const manager = foundry.applications.detached;
   const originalOpen = manager.openWindow;
   ui.notifications.error = message => ui.notifications.last = message;
@@ -71,7 +81,7 @@ async function run() {
   manager.openWindow = originalOpen;
   ui.notifications.last = null;
   const pending = toggle();
-  Hooks.callAll("closeCharacterSheetPF2e", sheet);
+  Hooks.callAll(`close${base}`, sheet);
   await pending;
   check(frame.parentNode === document.body, "closed during loading");
   await Promise.all([toggle(), toggle()]);
@@ -80,9 +90,9 @@ async function run() {
   check(frame.offsetWidth === win.innerWidth, "fit frame");
   field.value = "25";
   field.dispatchEvent(new Event("change"));
-  check(sheet.hp === "25", "live input");
+  check(sheet.value === "25", "live input");
   sheet.title = "New name";
-  Hooks.callAll("renderCharacterSheetPF2e", sheet);
+  Hooks.callAll(`render${base}`, sheet);
   check(win.document.title === sheet.title, "render");
   await toggle();
   check(frame.parentNode === document.body && field.value === "25" && win.closed, "return");
@@ -92,7 +102,7 @@ async function run() {
   check(frame.parentNode === document.body, "native close");
   await toggle();
   const last = frame.ownerDocument.defaultView;
-  Hooks.callAll("closeCharacterSheetPF2e", sheet);
+  Hooks.callAll(`close${base}`, sheet);
   check(last.closed && frame.parentNode === document.body, "sheet close");
   Object.defineProperty(window, "documentPictureInPicture", { configurable: true, value: undefined });
   button.click();
@@ -108,7 +118,7 @@ async function run() {
   check(pip.document.querySelector("style") && field.value === "25", "styles and state");
   field.value = "19";
   field.dispatchEvent(new Event("change"));
-  check(sheet.hp === "19", "live floating input");
+  check(sheet.value === "19", "live floating input");
   button.click();
   check(pip.closed && frame.parentNode === document.body, "floating return");
   await toggle(1);
