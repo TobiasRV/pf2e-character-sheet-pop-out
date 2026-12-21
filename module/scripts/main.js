@@ -1,5 +1,5 @@
 // PF2e 8 still uses ApplicationV1. Keep its jQuery wrapper, form and listeners
-// alive by moving the original frame through Foundry 14's window manager.
+// alive by moving the original frame between documents.
 const sessions = new Map();
 const buttonClass = "pf2e-toggle-window";
 const frameClass = "pf2e-sheet-window";
@@ -16,10 +16,24 @@ Hooks.on("getCharacterSheetPF2eHeaderButtons", (sheet, buttons) => {
 
 Hooks.on("renderCharacterSheetPF2e", sheet => {
   const session = sessions.get(sheet);
-  if (session?.win) session.win.document.title = sheet.title;
+  if (session?.win && !session.win.closed) session.win.document.title = sheet.title;
+  const trigger = sheet.element[0]?.querySelector(`.window-header .${buttonClass}`);
+  if (trigger && !trigger.hasAttribute("tabindex")) {
+    trigger.tabIndex = 0;
+    trigger.setAttribute("role", "button");
+    trigger.addEventListener("keydown", event => {
+      if (!["Enter", " "].includes(event.key)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      trigger.click();
+    });
+  }
 });
 
-Hooks.on("closeCharacterSheetPF2e", sheet => restore(sheet));
+Hooks.on("closeCharacterSheetPF2e", sheet => {
+  if (menu?.sheet === sheet) closeMenu();
+  restore(sheet);
+});
 
 function updateButton(frame, detached) {
   const button = frame.querySelector(`.window-header .${buttonClass}`);
@@ -29,25 +43,127 @@ function updateButton(frame, detached) {
   button.replaceChildren(icon, game.i18n.localize(detached ? "PF2eSheetWindow.Return" : "PF2eSheetWindow.Open"));
 }
 
-async function toggle(sheet) {
+let menu;
+const label = key => game.i18n.localize(`PF2eSheetWindow.${key}`);
+
+function closeMenu() {
+  if (!menu) return;
+  menu.events.abort();
+  menu.trigger.setAttribute("aria-expanded", "false");
+  menu.panel.remove();
+  menu = null;
+}
+
+function toggle(sheet) {
   const current = sessions.get(sheet);
   if (current) {
     if (current.win) restore(sheet);
     return;
   }
+  const same = menu?.sheet === sheet;
+  closeMenu();
+  if (same) return;
 
+  const trigger = sheet.element[0].querySelector(`.window-header .${buttonClass}`);
+  const panel = document.createElement("div");
+  panel.className = "pf2e-window-choices";
+  panel.popover = "manual";
+  panel.setAttribute("role", "group");
+  panel.setAttribute("aria-label", label("Open"));
+  const events = new AbortController();
+  menu = { sheet, trigger, panel, events };
+  trigger.setAttribute("aria-expanded", "true");
+
+  function choice(key, icon, floating) {
+    const button = document.createElement("button");
+    button.type = "button";
+    const glyph = document.createElement("i");
+    glyph.className = `fa-solid fa-${icon}`;
+    button.append(glyph, label(key));
+    if (floating && !window.documentPictureInPicture?.requestWindow) {
+      button.disabled = true;
+      button.title = label("Unsupported");
+    }
+    button.addEventListener("click", () => {
+      closeMenu();
+      openSheet(sheet, floating);
+    });
+    panel.append(button);
+  }
+  choice("Normal", "up-right-from-square", false);
+  choice("Floating", "window-restore", true);
+  document.body.append(panel);
+  panel.showPopover();
+  const rect = trigger.getBoundingClientRect();
+  const left = Math.min(rect.left, innerWidth - panel.offsetWidth - 6);
+  const top = rect.bottom + 4 + panel.offsetHeight > innerHeight
+    ? rect.top - panel.offsetHeight - 4 : rect.bottom + 4;
+  panel.style.left = `${Math.max(6, left)}px`;
+  panel.style.top = `${Math.max(6, top)}px`;
+  panel.firstElementChild.focus({ preventScroll: true });
+  panel.addEventListener("focusout", event => {
+    if (event.relatedTarget && !panel.contains(event.relatedTarget) && event.relatedTarget !== trigger) {
+      closeMenu();
+    }
+  });
+
+  const options = { capture: true, signal: events.signal };
+  document.addEventListener("pointerdown", event => {
+    if (!panel.contains(event.target) && !trigger.contains(event.target)) closeMenu();
+  }, options);
+  window.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    event.stopPropagation();
+    event.preventDefault();
+    closeMenu();
+    trigger.focus();
+  }, options);
+  window.addEventListener("resize", closeMenu, options);
+}
+
+// Document PiP opens an empty document. Recreate the parts of Foundry 14's
+// detached window setup needed by the sheet without navigating away from PiP.
+function prepareFloating(win) {
+  const doc = win.document;
+  const manager = foundry.applications.detached;
+  Object.assign(win, { foundry, game, ui });
+  const base = doc.createElement("base");
+  base.href = document.baseURI;
+  doc.head.append(base);
+  manager.copyAttributes(document.documentElement, doc.documentElement);
+  manager.copyAttributes(document.body, doc.body);
+  doc.body.classList.add("detached");
+  manager.importNodes(doc.head, ...document.head.querySelectorAll('link[rel="stylesheet"], style'));
+  for (const element of Object.values(foundry.applications.elements)) {
+    if (element.tagName && !win.customElements.get(element.tagName)) {
+      win.customElements.define(element.tagName, element);
+    }
+  }
+  game.activateListeners(doc);
+  game.keyboard._activateListeners(doc);
+  foundry.applications.ux.ContextMenu.implementation.activateListeners(doc);
+  foundry.applications.ux.Autocomplete.implementation.activateListeners(doc);
+  foundry.prosemirror.ProseMirrorMenu.activateListeners(doc);
+  foundry.applications.settings.menus.FontConfig._loadFonts({ document: doc });
+}
+
+async function openSheet(sheet, floating) {
   const frame = sheet.element[0];
   if (!frame?.isConnected || frame.classList.contains("minimized")) return;
   const { x, y, width, height } = frame.getBoundingClientRect();
-  const session = { frame, id: `pf2e-sheet-${foundry.utils.randomID()}` };
+  const session = { frame, floating, id: `pf2e-sheet-${foundry.utils.randomID()}` };
   sessions.set(sheet, session);
 
   try {
     const manager = foundry.applications.detached;
-    const win = await manager.openWindow({
-      id: session.id,
-      position: { left: window.screenX + x, top: window.screenY + y, width, height }
-    });
+    const win = floating
+      ? await window.documentPictureInPicture.requestWindow({
+          width: Math.ceil(width), height: Math.ceil(height)
+        })
+      : await manager.openWindow({
+          id: session.id,
+          position: { left: window.screenX + x, top: window.screenY + y, width, height }
+        });
     // The sheet may have closed while Foundry was loading styles and fonts.
     if (sessions.get(sheet) !== session || !frame.isConnected || win.closed) {
       if (sessions.get(sheet) === session) sessions.delete(sheet);
@@ -65,14 +181,22 @@ async function toggle(sheet) {
     }
     win.addEventListener("pagehide", () => restore(sheet, true), options);
     win.document.title = sheet.title;
-    // The manager calls close() on remaining applications after a lost window.
-    // Restore the V1 frame instead of letting it close the actor sheet.
-    manager.windows.get(session.id).applications.set(session.id, {
-      options: { window: { resizable: false } },
-      close: () => {
-        if (sessions.get(sheet) === session) restore(sheet, true);
-      }
-    });
+    if (floating) {
+      prepareFloating(win);
+      // Some hosts discard the PiP document without dispatching pagehide.
+      session.closeCheck = setInterval(() => {
+        if (win.closed) restore(sheet, true);
+      }, 500);
+    } else {
+      // The manager calls close() on remaining applications after a lost window.
+      // Restore the V1 frame instead of letting it close the actor sheet.
+      manager.windows.get(session.id).applications.set(session.id, {
+        options: { window: { resizable: false } },
+        close: () => {
+          if (sessions.get(sheet) === session) restore(sheet, true);
+        }
+      });
+    }
     manager.adoptNodes(win.document.body, frame);
     frame.classList.add(frameClass);
     updateButton(frame, true);
@@ -81,7 +205,7 @@ async function toggle(sheet) {
     if (sessions.get(sheet) !== session) return;
     restore(sheet);
     console.error("PF2e Character Sheet Pop Out", error);
-    ui.notifications.error("PF2eSheetWindow.Error", { localize: true });
+    ui.notifications.error(label(floating ? "FloatingError" : "Error"));
   }
 }
 
@@ -92,11 +216,15 @@ function restore(sheet, unloading = false) {
   const { win, frame, id } = session;
   if (!win) return;
 
+  clearInterval(session.closeCheck);
   session.events.abort();
   const manager = foundry.applications.detached;
   manager.windows.get(id)?.applications.delete(id);
   frame.classList.remove(frameClass);
   manager.adoptNodes(document.body, frame);
   updateButton(frame, false);
-  if (!unloading && !win.closed) manager.checkEmpty(win);
+  if (!unloading && !win.closed) {
+    if (session.floating) win.close();
+    else manager.checkEmpty(win);
+  }
 }

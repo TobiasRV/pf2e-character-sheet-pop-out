@@ -2,6 +2,10 @@
   "PF2eSheetWindow": {
     "Open": "Pop out",
     "Return": "Return",
-    "Error": "Could not detach the sheet. Allow pop-ups for Foundry and try again."
+    "Error": "Could not detach the sheet. Allow pop-ups for Foundry and try again.",
+    "Normal": "Pop out",
+    "Floating": "Floating window",
+    "Unsupported": "Requires Document Picture-in-Picture support and a secure connection.",
+    "FloatingError": "Could not open a floating window. Try the regular pop-out instead."
   }
 }

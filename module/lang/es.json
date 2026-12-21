@@ -2,6 +2,10 @@
   "PF2eSheetWindow": {
     "Open": "Separar",
     "Return": "Volver",
-    "Error": "No se pudo separar la ficha. Permití las ventanas emergentes para Foundry y volvé a intentarlo."
+    "Error": "No se pudo separar la ficha. Permití las ventanas emergentes para Foundry y volvé a intentarlo.",
+    "Normal": "Ventana normal",
+    "Floating": "Ventana flotante",
+    "Unsupported": "Necesitás un navegador compatible con Picture-in-Picture para documentos y una conexión segura.",
+    "FloatingError": "No se pudo abrir la ventana flotante. Probá con la ventana normal."
   }
 }

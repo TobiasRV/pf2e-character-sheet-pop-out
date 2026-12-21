@@ -25,13 +25,16 @@ Preparado para Foundry VTT 14.369 y PF2e 8.7.1.
 
 ## Uso
 
-Abrí la ficha de un personaje y pulsá **Separar** en la barra superior. Si el navegador bloquea la ventana, permití las ventanas emergentes para el sitio de Foundry y repetí la acción.
+Pulsá **Separar** (**Pop out**) en la barra superior de la ficha y elegí una de las dos opciones del menú. Para cancelarlo, pulsá Escape o hacé clic afuera.
 
-- **Volver** o cerrar la ventana externa devuelve la ficha al tablero.
-- La **X de la ficha** cierra la ficha.
-- En inglés los botones se llaman **Pop out** y **Return**.
+- **Ventana normal** (**Pop out**) abre la ventana independiente de Foundry. Si el navegador la bloquea, permití las ventanas emergentes para el sitio.
+- **Ventana flotante** (**Floating window**) mantiene la ficha encima de otras ventanas mediante Document Picture-in-Picture. Chrome puede mostrar el dominio y ajustar el tamaño inicial. Podés redimensionarla desde los bordes. Si abrís otra ficha flotante en la misma pestaña, el navegador cierra la anterior y la ficha vuelve al tablero.
 
-El módulo mueve el formulario original mediante el gestor de ventanas de Foundry 14. Conserva los permisos del usuario. No agrega controles a las fichas de PNJ ni a los paneles de ataques. Algunos diálogos y mensajes de chat pueden aparecer en la ventana principal.
+La opción flotante requiere un navegador compatible, como Chrome o Edge de escritorio, y un contexto seguro (HTTPS o localhost). Si el navegador no ofrece la API, la opción aparece deshabilitada.
+
+**Volver** (**Return**) o cerrar la ventana externa devuelve la ficha al tablero. La **X de la ficha** cierra la ficha.
+
+El módulo mueve el formulario original a la ventana elegida. Conserva los permisos del usuario. No agrega controles a las fichas de PNJ ni a los paneles de ataques. Algunos diálogos y mensajes de chat pueden aparecer en la ventana principal.
 
 ## Pruebas
 

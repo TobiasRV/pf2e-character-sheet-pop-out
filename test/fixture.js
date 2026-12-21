@@ -37,15 +37,39 @@ async function run() {
   Hooks.callAll("getCharacterSheetPF2eHeaderButtons", sheet, buttons);
   const button = frame.querySelector("a");
   button.className = buttons[0].class;
-  const toggle = buttons[0].onclick;
+  check(buttons.length === 1, "single header button");
+  button.addEventListener("click", buttons[0].onclick);
+  const panel = () => document.querySelector(".pf2e-window-choices");
+  button.click();
+  check(panel().children.length === 2 && panel().matches(":popover-open"), "two choices");
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+  check(!panel(), "dismiss on Escape");
+  button.click();
+  document.body.dispatchEvent(new PointerEvent("pointerdown"));
+  check(!panel(), "dismiss on outside click");
+  const tick = () => new Promise(resolve => setTimeout(resolve, 15));
+  async function toggle(index = 0) {
+    button.click();
+    if (!panel()) return;
+    const option = panel().children[index];
+    check(!option.disabled, "option enabled");
+    option.click();
+    check(!panel(), "menu removed");
+    for (let i = 0; i < 250 && frame.ownerDocument === document; i++) {
+      await tick();
+      if (ui.notifications.last) break;
+    }
+  }
   const field = frame.querySelector("input");
   field.addEventListener("change", () => sheet.hp = field.value);
   const manager = foundry.applications.detached;
   const originalOpen = manager.openWindow;
+  ui.notifications.error = message => ui.notifications.last = message;
   manager.openWindow = async () => { throw new Error("blocked"); };
   await toggle();
   check(frame.parentNode === document.body, "blocked popup");
   manager.openWindow = originalOpen;
+  ui.notifications.last = null;
   const pending = toggle();
   Hooks.callAll("closeCharacterSheetPF2e", sheet);
   await pending;
@@ -70,5 +94,26 @@ async function run() {
   const last = frame.ownerDocument.defaultView;
   Hooks.callAll("closeCharacterSheetPF2e", sheet);
   check(last.closed && frame.parentNode === document.body, "sheet close");
+  Object.defineProperty(window, "documentPictureInPicture", { configurable: true, value: undefined });
+  button.click();
+  check(panel().lastElementChild.disabled && panel().lastElementChild.title, "unsupported PiP");
+  button.click();
+  check(!panel(), "dismiss on second click");
+  Object.defineProperty(window, "documentPictureInPicture", { configurable: true, value: {
+    requestWindow: async () => window.open("about:blank", "_blank", "popup")
+  } });
+  await toggle(1);
+  const pip = frame.ownerDocument.defaultView;
+  check(pip !== window && pip.document.body.classList.contains("detached"), "floating document");
+  check(pip.document.querySelector("style") && field.value === "25", "styles and state");
+  field.value = "19";
+  field.dispatchEvent(new Event("change"));
+  check(sheet.hp === "19", "live floating input");
+  button.click();
+  check(pip.closed && frame.parentNode === document.body, "floating return");
+  await toggle(1);
+  frame.ownerDocument.defaultView.close();
+  for (let i = 0; i < 200 && frame.parentNode !== document.body; i++) await tick();
+  check(frame.parentNode === document.body, "floating native close");
   document.querySelector("output").textContent = "PASS";
 }

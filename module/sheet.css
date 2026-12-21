@@ -19,3 +19,50 @@ body.detached:has(> .pf2e-sheet-window) {
 .pf2e-sheet-window > .window-resizable-handle {
   display: none;
 }
+
+.pf2e-window-choices[popover] {
+  position: fixed;
+  pointer-events: auto;
+  inset: auto;
+  margin: 0;
+  padding: 4px;
+  width: max-content;
+  background: #e1decf;
+  color: #292722;
+  border: 1px solid #948e80;
+  border-radius: 5px;
+  box-shadow: 0 3px 9px #0008;
+}
+
+.pf2e-window-choices[popover] > button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  justify-content: flex-start;
+  width: 100%;
+  padding: 6px 10px;
+  margin: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: 600 14px/1.3 var(--font-primary, sans-serif);
+  box-shadow: none;
+}
+
+.pf2e-window-choices[popover] > button > i {
+  width: 16px;
+  margin: 0;
+  text-align: center;
+}
+
+.pf2e-window-choices[popover] > button:enabled:is(:hover, :focus-visible) {
+  background: #721c16;
+  color: white;
+  outline: none;
+}
+
+.pf2e-window-choices[popover] > button:disabled {
+  opacity: 0.55;
+  cursor: help;
+}
