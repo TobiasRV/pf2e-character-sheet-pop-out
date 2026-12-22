@@ -39,6 +39,8 @@ elif args.base_url:
     manifest.update(manifest=f"{base}/module.json", download=f"{base}/{filename}")
 
 files = [*manifest["esmodules"], *manifest["styles"], *(lang["path"] for lang in manifest["languages"])]
+files.extend(path.relative_to(source).as_posix() for path in sorted((source / "tablet").rglob("*"))
+             if path.suffix in {".js", ".html", ".txt"})
 for path in files:
     if not (source / path).is_file():
         parser.error(f"Missing module file: {path}")

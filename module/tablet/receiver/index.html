@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>PF2e · Tablet</title>
+<style>
+  body { margin:0; background:#16161b; color:#fff; font:18px system-ui; text-align:center }
+  main { position:fixed; inset:0; display:grid; grid-template-rows:1fr auto }
+  section { position:relative; display:grid; place-items:center; min-height:0; min-width:0 }
+  iframe { position:absolute; inset:0; width:100%; height:100%; border:0 }
+  p { position:relative; max-width:30em; padding:1em; pointer-events:none; white-space:pre-line }
+  footer { padding:6px 0 max(6px,env(safe-area-inset-bottom)); background:#282832 }
+  button { background:#76333a; color:white; border:none; border-radius:6px; font:inherit; padding:8px 16px }
+</style>
+<main>
+  <section><iframe title="PF2e" sandbox="allow-same-origin" hidden srcdoc="<!doctype html><meta http-equiv='Content-Security-Policy' content=&quot;default-src 'none'; style-src 'unsafe-inline' http: https:; img-src http: https: data:; font-src blob: data:; form-action 'none'&quot;><meta name='referrer' content='no-referrer'><body>"></iframe><p>Conectando…</p></section>
+  <footer><button id="full">Pantalla completa</button> <button id="leave">Desconectar</button></footer>
+</main>
+<script type="module" src="./receiver.js?v=6"></script>
+</html>

@@ -6,6 +6,20 @@
     "Normal": "Ventana normal",
     "Floating": "Ventana flotante",
     "Unsupported": "Necesitás un navegador compatible con Picture-in-Picture para documentos y una conexión segura.",
-    "FloatingError": "No se pudo abrir la ventana flotante. Probá con la ventana normal."
+    "FloatingError": "No se pudo abrir la ventana flotante. Probá con la ventana normal.",
+    "Tablet": "Enviar a tablet",
+    "TabletUnsupported": "El navegador necesita WebRTC.",
+    "Share": "Compartir ficha",
+    "Instructions": "La tablet recibirá el contenido de la ficha, incluidas las pestañas inactivas. Usá una red de confianza. PeerJS Cloud ayuda a conectar los dispositivos.",
+    "Scan": "Escaneá el QR desde la tablet en la misma red Wi-Fi. El enlace vence en dos minutos.",
+    "Confirm": "Confirmá solo si la tablet muestra el mismo código. Podrá interactuar con esta ficha con tus permisos.",
+    "Approve": "Autorizar",
+    "Active": "Compartiendo la ficha con la tablet.",
+    "Stop": "Finalizar",
+    "Disconnected": "Se perdió la conexión o venció el enlace. Volvé a intentarlo.",
+    "Connecting": "Conectando…",
+    "Receiver": "URL del receptor de la tablet",
+    "ReceiverHint": "Dejá vacío para usar el servidor local en el puerto 8787. Para un receptor alojado, usá una URL HTTPS de confianza.",
+    "TabletError": "No se pudo sincronizar la ficha. Volvé a vincular la tablet."
   }
 }

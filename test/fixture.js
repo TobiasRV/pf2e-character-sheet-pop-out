@@ -51,7 +51,7 @@ async function run(SheetClass) {
   button.addEventListener("click", buttons[0].onclick);
   const panel = () => document.querySelector(".pf2e-window-choices");
   button.click();
-  check(panel().children.length === 2 && panel().matches(":popover-open"), "two choices");
+  check(panel().children.length === 3 && panel().matches(":popover-open"), "three choices");
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
   check(!panel(), "dismiss on Escape");
   button.click();
@@ -106,7 +106,7 @@ async function run(SheetClass) {
   check(last.closed && frame.parentNode === document.body, "sheet close");
   Object.defineProperty(window, "documentPictureInPicture", { configurable: true, value: undefined });
   button.click();
-  check(panel().lastElementChild.disabled && panel().lastElementChild.title, "unsupported PiP");
+  check(panel().children[1].disabled && panel().children[1].title, "unsupported PiP");
   button.click();
   check(!panel(), "dismiss on second click");
   Object.defineProperty(window, "documentPictureInPicture", { configurable: true, value: {

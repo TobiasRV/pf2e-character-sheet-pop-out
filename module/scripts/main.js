@@ -4,6 +4,14 @@ const sessions = new Map();
 const buttonClass = "pf2e-toggle-window";
 const frameClass = "pf2e-sheet-window";
 
+Hooks.on("init", () => {
+  game.settings.register("pf2e-character-sheet-pop-out", "receiver", {
+    name: "PF2eSheetWindow.Receiver",
+    hint: "PF2eSheetWindow.ReceiverHint",
+    scope: "client", config: true, type: String, default: ""
+  });
+});
+
 // Foundry calls hooks for each base class in the V1 inheritance chain.
 for (const name of ["ActorSheetPF2e", "ItemSheetPF2e"]) {
   Hooks.on(`get${name}HeaderButtons`, addButton);
@@ -82,7 +90,7 @@ function toggle(sheet) {
   menu = { sheet, trigger, panel, events };
   trigger.setAttribute("aria-expanded", "true");
 
-  function choice(key, icon, floating) {
+  function choice(key, icon, floating, tablet = false) {
     const button = document.createElement("button");
     button.type = "button";
     const glyph = document.createElement("i");
@@ -92,14 +100,19 @@ function toggle(sheet) {
       button.disabled = true;
       button.title = label("Unsupported");
     }
+    if (tablet && !window.RTCPeerConnection) {
+      button.disabled = true;
+      button.title = label("TabletUnsupported");
+    }
     button.addEventListener("click", () => {
       closeMenu();
-      openSheet(sheet, floating);
+      openSheet(sheet, floating, tablet);
     });
     panel.append(button);
   }
   choice("Normal", "up-right-from-square", false);
   choice("Floating", "window-restore", true);
+  choice("Tablet", "tablet-screen-button", false, true);
   document.body.append(panel);
   panel.showPopover();
   const rect = trigger.getBoundingClientRect();
@@ -155,7 +168,7 @@ function prepareFloating(win) {
   foundry.applications.settings.menus.FontConfig._loadFonts({ document: doc });
 }
 
-async function openSheet(sheet, floating) {
+async function openSheet(sheet, floating, tablet) {
   const frame = sheet.element[0];
   if (!frame?.isConnected || frame.classList.contains("minimized")) return;
   const { x, y, width, height } = frame.getBoundingClientRect();
@@ -209,11 +222,19 @@ async function openSheet(sheet, floating) {
     frame.classList.add(frameClass);
     updateButton(frame, true);
     win.focus();
+    if (tablet) {
+      const { startTablet } = await import("../tablet/host.js");
+      if (sessions.get(sheet) === session) {
+        startTablet(session, label, () => {
+          if (sessions.get(sheet) === session) restore(sheet);
+        });
+      }
+    }
   } catch (error) {
     if (sessions.get(sheet) !== session) return;
     restore(sheet);
     console.error("PF2e Character Sheet Pop Out", error);
-    ui.notifications.error(label(floating ? "FloatingError" : "Error"));
+    ui.notifications.error(label(tablet && session.win ? "TabletError" : floating ? "FloatingError" : "Error"));
   }
 }
 

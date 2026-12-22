@@ -25,7 +25,7 @@ Preparado para Foundry VTT 14.369 y PF2e 8.7.1.
 
 ## Uso
 
-Pulsá **Separar** (**Pop out**) en la barra superior de la ficha y elegí una de las dos opciones del menú. Para cancelarlo, pulsá Escape o hacé clic afuera.
+Pulsá **Separar** (**Pop out**) en la barra superior de la ficha y elegí una opción del menú. Para cancelarlo, pulsá Escape o hacé clic afuera.
 
 - **Ventana normal** (**Pop out**) abre la ventana independiente de Foundry. Si el navegador la bloquea, permití las ventanas emergentes para el sitio.
 - **Ventana flotante** (**Floating window**) mantiene la ficha encima de otras ventanas mediante Document Picture-in-Picture. Chrome puede mostrar el dominio y ajustar el tamaño inicial. Podés redimensionarla desde los bordes. Si abrís otra ficha flotante en la misma pestaña, el navegador cierra la anterior y la ficha vuelve al tablero.
@@ -36,9 +36,25 @@ La opción flotante requiere un navegador compatible, como Chrome o Edge de escr
 
 El módulo mueve el formulario original a la ventana elegida. Conserva los permisos del usuario. Funciona con personajes, PNJ (incluida la ficha simple), familiares, peligros, botín, vehículos, grupos, reinos y ejércitos. También admite fichas de objetos como armas, hechizos y dotes. El panel rápido de ataques queda excluido. Algunos diálogos y mensajes de chat pueden aparecer en la ventana principal.
 
+## Enviar a tablet (prototipo 0.4.0)
+
+La tablet renderiza una copia del DOM de la ficha en un marco aislado, sin scripts de la partida. El desplazamiento, el zoom del navegador, las pestañas y las descripciones ya cargadas funcionan localmente. Las tiradas, los cambios de campos y las acciones que requieren lógica de PF2e se ejecutan en la PC con los permisos del jugador. La PC envía las partes de la ficha que cambian por WebRTC. Una reconstrucción completa del formulario requiere reenviarlo. No hay captura de pantalla ni transmisión de video.
+
+Dejá abierta la ficha separada en la PC. La tablet necesita acceder a las imágenes y hojas de estilo de Foundry en la misma red. Los diálogos externos se manejan en la PC. Los editores enriquecidos, arrastrar objetos y algunos controles personalizados no están soportados. Autorizá únicamente dispositivos propios. La copia incluye el contenido de las pestañas inactivas.
+
+1. Conectá ambos dispositivos a la misma red de confianza con acceso a Internet. PeerJS Cloud intercambia datos de señalización para iniciar la conexión. No se configura un servidor TURN. Si la red aísla los dispositivos, la conexión directa puede fallar.
+2. Para una prueba local, desde la raíz del proyecto ejecutá `python3 -m http.server 8787 --bind IP_LOCAL --directory module/tablet/receiver` con la IPv4 de red local del servidor de Foundry. Dejalo abierto mientras vinculás los dispositivos. El servidor solo entrega los archivos estáticos del receptor por HTTP. Detenelo con Ctrl+C cuando termines. La URL se genera con la dirección local que anuncia Foundry. Como alternativa, alojá el contenido de `module/tablet/receiver` en un sitio HTTPS de confianza y configurá su URL en los ajustes del módulo para prescindir del proceso local. Foundry 14 sirve los HTML del módulo como texto plano.
+3. En la PC pulsá **Separar → Enviar a tablet → Compartir ficha**.
+4. En la ventana principal de Foundry, escaneá el QR con la tablet en los próximos dos minutos. Mantené privado el enlace. Autorizá solo si los códigos coinciden. La tablet puede pulsar los controles de la ficha con los permisos de tu usuario.
+5. Para terminar, pulsá **Desconectar** en la tablet o **Finalizar** en la PC. Si recargás la página de la tablet, volvé a vincularla.
+
+El receptor incluye PeerJS 1.5.5 adaptado para exportar Peer como módulo ES. Para el QR se usa qrcode-generator 2.0.4. Ambas bibliotecas se distribuyen con licencia MIT.
+
 ## Pruebas
 
 Ejecutá `python test/smoke.py` desde el proyecto. Usa Chrome en modo headless, el gestor de ventanas y el script de ventana externa de la instalación local de Foundry, con fichas simuladas de personaje, PNJ y objeto. No inicia sesión en ningún mundo. Las variables `CHROME` y `FOUNDRY_SCRIPTS` permiten indicar el ejecutable y el directorio de scripts de Foundry.
+
+Para probar WebRTC, ejecutá `python3 test/tablet.py` con Chrome y el paquete Python `websockets`. El test usa un perfil temporal y conecta dos páginas mediante PeerJS Cloud. Comprueba la autorización, las pestañas locales, el desplazamiento, el envío de una acción y una edición, la restauración del estado tras reconstruir el formulario y la desconexión.
 
 Para validar la integración en una partida de prueba, separá una ficha, cambiá de pestaña, editá los PG y comprobá el cambio en el token. Hacé una tirada y verificá el chat. Modificá los PG desde el tablero y comprobá la actualización en la ficha separada. Probá **Volver**, el cierre de la ventana externa y el cierre desde la ficha.
 

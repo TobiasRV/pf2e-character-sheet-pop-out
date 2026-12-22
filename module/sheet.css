@@ -66,3 +66,24 @@ body.detached:has(> .pf2e-sheet-window) {
   opacity: 0.55;
   cursor: help;
 }
+
+dialog.pf2e-pair[open] {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  z-index: 100000;
+  width: min(360px, 90vw);
+  height: fit-content;
+  padding: 18px;
+  background: #f3eee3;
+  color: #292722;
+  border: 1px solid #948e80;
+  border-radius: 8px;
+  text-align: center;
+  pointer-events: auto;
+  box-shadow: 0 6px 20px #0006;
+}
+dialog.pf2e-pair[open]:not(:modal) { inset: auto auto 12px 12px; padding: 8px; }
+.pf2e-pair img { width: 100%; max-width: 300px; }
+.pf2e-pair strong { font-size: 2rem; letter-spacing: .2em; }
+.pf2e-pair button { background: #721c16; color: white; margin-top: 6px; width: 100%; }

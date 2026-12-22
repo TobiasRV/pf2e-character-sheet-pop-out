@@ -6,6 +6,20 @@
     "Normal": "Pop out",
     "Floating": "Floating window",
     "Unsupported": "Requires Document Picture-in-Picture support and a secure connection.",
-    "FloatingError": "Could not open a floating window. Try the regular pop-out instead."
+    "FloatingError": "Could not open a floating window. Try the regular pop-out instead.",
+    "Tablet": "Send to tablet",
+    "TabletUnsupported": "Requires WebRTC.",
+    "Share": "Share sheet",
+    "Instructions": "Your tablet will receive sheet content including inactive tabs. Use a trusted network. PeerJS Cloud helps connect the devices.",
+    "Scan": "Scan the QR on the tablet on the same Wi-Fi network. The link expires in two minutes.",
+    "Confirm": "Only approve if the tablet shows the same code. It can interact with this sheet with your permissions.",
+    "Approve": "Approve",
+    "Active": "Sharing this sheet with the tablet.",
+    "Stop": "End session",
+    "Disconnected": "Disconnected or link expired. Please try again.",
+    "Connecting": "Connecting…",
+    "Receiver": "Tablet receiver URL",
+    "ReceiverHint": "Leave blank for the local server on port 8787. For a hosted receiver, use a trusted HTTPS URL.",
+    "TabletError": "Could not synchronize the sheet. Reconnect the tablet."
   }
 }
