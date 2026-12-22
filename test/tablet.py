@@ -25,6 +25,18 @@ shutil.copytree(scripts / "detached", web / "scripts/detached")
 (web / "detached").mkdir()
 (web / "detached/index.html").write_text("<!doctype html><body></body>")
 (web / "icon.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"></svg>')
+# Use the installed artwork when available, without shipping PF2e assets.
+pf2e = Path(os.getenv("PF2E_SYSTEM", "~/.local/share/FoundryVTT/Data/systems/pf2e")).expanduser()
+(web / "styles").mkdir()
+(web / "assets").mkdir()
+if (pf2e / "assets/pathfinder_logo.webp").exists():
+    shutil.copy(pf2e / "assets/pathfinder_logo.webp", web / "assets")
+    symbol = (pf2e / "templates/actors/character/icons/pfs.hbs").read_text()
+    logo = "../assets/pathfinder_logo.webp"
+else:
+    symbol = '<svg class="pfs-icon" viewBox="0 0 300 300"><g transform="matrix(1,0,0,1,-300,0)"><path d="M310 10h280v280H310z"/></g></svg>'
+    logo = "../icon.svg"
+(web / "styles/art.css").write_text('.crb-style { --logo: url("' + logo + '"); } .logo { background: var(--logo) no-repeat; background-size: contain; height:53px; } .pfs-icon {width:30px;height:30px}')
 fixture = Path(__file__).with_name("fixture.js").read_text()
 (web / "index.html").write_text(f"""<!doctype html><link rel="stylesheet" href="/sheet.css">
 <body style="margin:0"><script>{manager}
@@ -73,6 +85,7 @@ with tempfile.TemporaryDirectory() as profile:
         port = portfile.read_text().splitlines()[0]
         host = wait_for(lambda: next((t for t in tabs() if t["url"].endswith("/index.html")), None))
         wait_for(lambda: evaluate(host, 'typeof Hooks !== "undefined" && listeners.has("init")'))
+        evaluate(host, "window.symbol = " + json.dumps(symbol))
         evaluate(host, """(async () => {
           Hooks.callAll("init");
           const sheet = new CharacterSheetPF2e();
@@ -95,6 +108,10 @@ with tempfile.TemporaryDirectory() as profile:
                 </div>
               </div>
             </div></form>`;
+          const art = document.createElement("aside");
+          art.className = "crb-style";
+          art.innerHTML = '<div class="logo"></div>' + window.symbol;
+          frame.append(art);
           window.rolls = 0;
           frame.querySelector("button").addEventListener("click", () => {
             modifierDialog(sheet.actor, "CheckModifiersDialog", result => {
@@ -120,6 +137,13 @@ with tempfile.TemporaryDirectory() as profile:
         popup = wait_for(get_popup)
         wait_for(lambda: evaluate(popup, '!!document.querySelector("dialog button")'))
 
+        evaluate(popup, """new Promise(resolve => {
+          const link = document.createElement("link");
+          link.rel = "stylesheet";
+          link.href = "/styles/art.css";
+          link.onload = () => resolve(true);
+          document.head.append(link);
+        })""")
         evaluate(popup, 'document.querySelector("dialog button").click()')
         pairing = wait_for(lambda: evaluate(host, 'document.querySelector("dialog input")?.value'))
         assert pairing.startswith("https://tobiasrv.github.io/pf2e-character-sheet-pop-out/?mirror=6#")
@@ -132,6 +156,32 @@ with tempfile.TemporaryDirectory() as profile:
         assert evaluate(tablet, 'document.querySelector("iframe").hidden')
         evaluate(host, 'document.querySelector("dialog button").click()')
         wait_for(lambda: evaluate(tablet, 'document.querySelector("iframe").style.visibility === "visible"'))
+        x, y = evaluate(host, """
+          const panel = document.querySelector("dialog.pf2e-pair");
+          const toggle = panel.querySelector(".pf2e-pair-toggle");
+          toggle.click();
+          const box = panel.getBoundingClientRect();
+          [box.x + 22, box.y + 22]
+        """)
+        assert evaluate(host, 'panel.offsetWidth === 44 && panel.offsetHeight === 44')
+        with websockets.sync.client.connect(host["webSocketDebuggerUrl"]) as ws:
+            ws.send(json.dumps({"id": 1, "method": "Page.bringToFront"}))
+            assert "result" in json.loads(ws.recv(timeout=5))
+            right = evaluate(host, "innerWidth - 2")
+            for kind, px, py in [("mousePressed", x, y), ("mouseMoved", right, 2),
+                                 ("mouseReleased", right, 2)]:
+                ws.send(json.dumps({"id": 1, "method": "Input.dispatchMouseEvent", "params": {
+                    "type": kind, "x": px, "y": py, "button": "left", "clickCount": 1
+                }}))
+                assert "result" in json.loads(ws.recv(timeout=5))
+        assert evaluate(host, 'panel.offsetWidth === 44 && panel.getBoundingClientRect().left === innerWidth - 44')
+        assert evaluate(host, """
+          toggle.click();
+          const expanded = panel.getBoundingClientRect();
+          expanded.width > 44 && expanded.top >= 0 && expanded.right <= innerWidth &&
+            panel.lastElementChild.offsetHeight > 0
+        """)
+        evaluate(host, "toggle.click()")
         evaluate(tablet, """
           const doc = document.querySelector("iframe").contentDocument;
           const find = selector => doc.querySelector(selector);
@@ -140,6 +190,21 @@ with tempfile.TemporaryDirectory() as profile:
           find("summary").click();
           find(".scroller").scrollTop = 180;
         """)
+        assert evaluate(tablet, """(async () => {
+
+          const bg = doc.defaultView.getComputedStyle(find(".logo")).backgroundImage;
+          const img = new Image();
+          img.src = bg.slice(5, -2);
+          await img.decode();
+          return img.src.startsWith("data:image/") && img.naturalWidth > 0 &&
+            doc.defaultView.getComputedStyle(find(".logo")).backgroundSize === "contain";
+        })()""")
+        assert evaluate(tablet, """(() => {
+          const icon = find(".pfs-icon").getBoundingClientRect();
+          const path = find(".pfs-icon path").getBoundingClientRect();
+          return path.width > 20 && path.left >= icon.left - 1 && path.right <= icon.right + 1 &&
+            path.top >= icon.top - 1 && path.bottom <= icon.bottom + 1;
+        })()""")
         wait_for(lambda: evaluate(tablet, 'find("img").src.startsWith("data:image/svg+xml") && find("img").naturalWidth === 12'))
         assert evaluate(tablet, '''find(".scroller").scrollTop === 180 && find("details").open &&
           !find("script, [onclick], input[type=password], .window-header") && find(".scroller").offsetWidth > 0''')

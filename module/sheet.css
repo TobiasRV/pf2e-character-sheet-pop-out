@@ -117,3 +117,66 @@ dialog.pf2e-pair[open]:not(:modal) { inset: auto auto 12px 12px; padding: 8px; }
 .pf2e-roll-layer > .window-app:not(:last-child) {
   display: none !important;
 }
+
+dialog.pf2e-pair[open]:not(:modal) > p {
+  margin: 0;
+  padding: 5px 32px 5px 4px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.pf2e-pair button.pf2e-pair-toggle {
+  position: absolute;
+  inset: 6px 6px auto auto;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #721c16;
+  cursor: pointer;
+  touch-action: none;
+}
+.pf2e-pair button.pf2e-pair-toggle:hover { background: #721c161a; }
+.pf2e-pair-toggle::before {
+  content: "";
+  width: 14px;
+  height: 2px;
+  background: currentColor;
+}
+dialog.pf2e-pair.compact[open]:not(:modal) {
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.pf2e-pair.compact > :not(.pf2e-pair-toggle) { display: none; }
+.pf2e-pair.compact button.pf2e-pair-toggle {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+.pf2e-pair.compact .pf2e-pair-toggle::before {
+  height: 19px;
+  background: transparent;
+  border: 2px solid currentColor;
+  border-bottom-width: 4px;
+  border-radius: 4px;
+}
+.pf2e-pair.compact .pf2e-pair-toggle::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid #f3eee3;
+  border-radius: 50%;
+  background: #22834b;
+}

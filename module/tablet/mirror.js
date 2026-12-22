@@ -77,6 +77,18 @@ export function mirror(frame, layer, link, signal, fail) {
     for (const { name, value } of el.attributes) {
       if (attributes.test(name)) attrs[name] = value;
     }
+    // CSSOM serialization can drop the var(--logo) background shorthand.
+    // Send the resolved image through the usual inline resource pipeline.
+    if (el.matches("aside .logo")) {
+      const bg = doc.defaultView.getComputedStyle(el).backgroundImage;
+      if (bg.startsWith("url(")) attrs.style = (attrs.style || "") + ";background-image:" + bg + ";background-repeat:no-repeat;background-size:contain";
+    }
+    // The receiver accepts inline CSS but omits SVG transform attributes.
+    // Preserve the SVG user-space matrix without changing the original node.
+    if (el.matches("svg [transform]")) {
+      const transform = doc.defaultView.getComputedStyle(el).transform;
+      if (transform !== "none") attrs.style = (attrs.style || "") + ";transform:" + transform;
+    }
     if (el.localName === "img") attrs.src = el.getAttribute("src") || el.dataset.src || "";
     if (el.matches("input,textarea,select")) attrs.value = el.value;
     if (el.localName === "input") {

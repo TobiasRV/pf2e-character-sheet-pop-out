@@ -106,6 +106,7 @@ export function startTablet({ win, frame, events, layer }, label, close) {
         });
         dialog.close();
         show("Active");
+        setupPanel(dialog, label, signal);
         dialog.show();
         win.focus();
       });
@@ -114,4 +115,54 @@ export function startTablet({ win, frame, events, layer }, label, close) {
       dialog.prepend(strong);
     });
   }
+}
+
+function setupPanel(dialog, label, signal) {
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "pf2e-pair-toggle";
+  dialog.prepend(toggle);
+
+  // Anchor both sizes to the same bottom-left corner, including near edges.
+  function place(left, bottom) {
+    dialog.style.left = Math.max(0, Math.min(left, innerWidth - dialog.offsetWidth)) + "px";
+    dialog.style.bottom = Math.max(0, Math.min(bottom, innerHeight - dialog.offsetHeight)) + "px";
+  }
+  function fit() {
+    const rect = dialog.getBoundingClientRect();
+    place(rect.left, innerHeight - rect.bottom);
+  }
+  window.addEventListener("resize", fit, { signal });
+  function compact(value) {
+    dialog.classList.toggle("compact", value);
+    toggle.setAttribute("aria-expanded", String(!value));
+    toggle.title = label(value ? "Expand" : "Minimize");
+    toggle.setAttribute("aria-label", toggle.title);
+    if (dialog.open) fit();
+  }
+  compact(false);
+
+  let drag, moved = false;
+  toggle.onclick = event => {
+    if (moved && event.detail) return;
+    compact(!dialog.classList.contains("compact"));
+  };
+  dialog.onpointerdown = event => {
+    if (!event.isPrimary || event.button !== 0 || !event.target.matches("p, .pf2e-pair-toggle")) return;
+    const rect = dialog.getBoundingClientRect();
+    moved = false;
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY,
+      left: rect.left, bottom: innerHeight - rect.bottom };
+    event.target.setPointerCapture(event.pointerId);
+  };
+  dialog.onpointermove = event => {
+    if (drag?.id !== event.pointerId) return;
+    const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+    if (!moved && Math.hypot(dx, dy) < 5) return;
+    moved = true;
+    place(drag.left + dx, drag.bottom - dy);
+  };
+  dialog.onlostpointercapture = event => {
+    if (drag?.id === event.pointerId) drag = null;
+  };
 }
