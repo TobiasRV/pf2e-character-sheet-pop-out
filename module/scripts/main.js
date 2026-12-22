@@ -19,6 +19,71 @@ for (const name of ["ActorSheetPF2e", "ItemSheetPF2e"]) {
   Hooks.on(`close${name}`, onClose);
 }
 
+// PF2e constructs these V1 dialogs asynchronously. Match a recent sheet
+// interaction and the rolling actor, never just the currently focused window.
+const rolls = new WeakMap();
+let source;
+function clearSource() { source = undefined; }
+document.addEventListener("click", clearSource, true);
+
+for (const name of ["CheckModifiersDialog", "DamageModifierDialog"]) {
+  Hooks.on(`render${name}`, showModifiers);
+  Hooks.on(`close${name}`, app => {
+    const session = rolls.get(app);
+    if (!session) return;
+    rolls.delete(app);
+    session.dialogs.delete(app);
+    // Keep the element available for Foundry's own close animation and cleanup.
+    app.element[0]?.remove();
+  });
+}
+
+function showModifiers(app) {
+  if (rolls.has(app) || !source || performance.now() - source.time > 3000) return;
+  const { sheet, session } = source;
+  if (sessions.get(sheet) !== session || session.win.closed) return;
+  const context = app.context;
+  const actor = context?.self?.actor ?? context?.actor ??
+    (context?.target?.self ? context.target.actor : context?.origin?.actor);
+  const owner = sheet.actor ?? sheet.item?.actor;
+  if (!actor || !owner || (actor !== owner && (!actor.uuid || actor.uuid !== owner.uuid))) return;
+  const dialog = app.element[0];
+  if (!dialog?.isConnected) return;
+  clearSource();
+  rolls.set(app, session);
+  session.dialogs.add(app);
+  foundry.applications.detached.adoptNodes(session.layer, dialog);
+  session.win.focus();
+  dialog.querySelector("button[type=submit]")?.focus({ preventScroll: true });
+}
+
+function attachRollLayer(sheet, session) {
+  const { frame, win, events } = session;
+  const layer = session.layer = win.document.createElement("div");
+  layer.className = "pf2e-roll-layer";
+  session.dialogs = new Set();
+  win.document.body.append(layer);
+  frame.addEventListener("click", event => {
+    if (event.target.closest(".window-header")) return;
+    source = { sheet, session, time: performance.now() };
+  }, { capture: true, signal: events.signal });
+  layer.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    Array.from(session.dialogs).at(-1)?.close();
+  }, { capture: true, signal: events.signal });
+  events.signal.addEventListener("abort", () => {
+    if (source?.session === session) clearSource();
+    for (const app of session.dialogs) {
+      rolls.delete(app);
+      const dialog = app.element[0];
+      if (dialog) foundry.applications.detached.adoptNodes(document.body, dialog);
+    }
+    layer.remove();
+  }, { once: true });
+}
+
 function addButton(sheet, buttons) {
   // The compact attack panel also inherits from CharacterSheetPF2e.
   if (sheet.constructor.name === "AttackPopout" || buttons.some(button => button.class === buttonClass)) return;
@@ -221,6 +286,7 @@ async function openSheet(sheet, floating, tablet) {
     manager.adoptNodes(win.document.body, frame);
     frame.classList.add(frameClass);
     updateButton(frame, true);
+    attachRollLayer(sheet, session);
     win.focus();
     if (tablet) {
       const { startTablet } = await import("../tablet/host.js");

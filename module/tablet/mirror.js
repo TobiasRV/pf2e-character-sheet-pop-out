@@ -1,15 +1,9 @@
+import { resources } from "./resources.js";
+
 // Only controls from the currently shared sheet can receive events.
-const omitted = "script, style, link, meta, object, embed, iframe, template, .window-header, .window-resizable-handle, input:is([type=hidden],[type=password],[type=file]), .secret:not(.revealed)";
+const omitted = "script, style, link, meta, object, embed, iframe, template, .pf2e-sheet-window > .window-header, .window-resizable-handle, input:is([type=hidden],[type=password],[type=file]), .secret:not(.revealed)";
 const actions = "a, button, [data-action], [data-roll], [role=button], .rollable, .item-name, input, select, textarea";
 const attributes = /^(class|id|title|role|style|alt|name|type|placeholder|disabled|readonly|required|multiple|min|max|step|maxlength|hidden|open|colspan|rowspan|for|value|checked|selected|viewBox|d|fill|stroke|points|width|height|x|y|cx|cy|r|aria-[\w-]+|data-[\w-]+)$/i;
-
-function publicBase() {
-  const base = new URL(document.baseURI);
-  if (["localhost", "127.0.0.1", "[::1]"].includes(base.hostname) && game.data.addresses?.local) {
-    base.host = new URL(game.data.addresses.local).host;
-  }
-  return base;
-}
 
 // Transfer only font files referenced by installed stylesheets. Browsers block
 // direct cross-origin font loads from the separate LAN receiver.
@@ -57,25 +51,20 @@ async function fonts(doc, send, signal) {
   }
 }
 
-export function mirror(frame, link, signal, fail) {
+export function mirror(frame, layer, link, signal, fail) {
+  const contains = el => frame.contains(el) || layer.contains(el);
   const doc = frame.ownerDocument;
-  const base = publicBase();
+  const resolve = resources(doc, signal);
   const ids = new WeakMap(), controls = new Map();
   let serial = 0, queued = Promise.resolve(), timer;
-  const asset = path => {
-    try {
-      const url = new URL(path, document.baseURI);
-      if (url.origin === location.origin) return new URL(url.pathname + url.search, base).href;
-      if (url.protocol === "https:" || /^data:image\//i.test(path)) return url.href;
-    } catch { /* Ignore broken asset paths. */ }
-    return "";
-  };
   function send(message) {
     if (!signal.aborted && link.open) link.send(message);
   }
   // Compress large inventories and maintain patch order even during re-renders.
   function transmit(message) {
     queued = queued.then(async () => {
+      if (signal.aborted) return;
+      await resolve(message);
       if (signal.aborted) return;
       const json = JSON.stringify(message);
       if (json.length < 4096 || !window.CompressionStream) return send({ type: "dom", json });
@@ -88,7 +77,7 @@ export function mirror(frame, link, signal, fail) {
     for (const { name, value } of el.attributes) {
       if (attributes.test(name)) attrs[name] = value;
     }
-    if (el.localName === "img") attrs.src = asset(el.getAttribute("src") || el.dataset.src || "");
+    if (el.localName === "img") attrs.src = el.getAttribute("src") || el.dataset.src || "";
     if (el.matches("input,textarea,select")) attrs.value = el.value;
     if (el.localName === "input") {
       delete attrs.checked;
@@ -102,11 +91,15 @@ export function mirror(frame, link, signal, fail) {
     if (!ids.has(el)) ids.set(el, ++serial);
     const id = ids.get(el);
     if (el.matches(actions)) controls.set(id, el);
-    return [id, el.localName, props(el), Array.from(el.childNodes, snapshot).filter(n => n !== null)];
+    const children = Array.from(el.childNodes, snapshot).filter(n => n !== null);
+    // The receiver has a single root. Keep the real V1 applications as
+    // siblings on the PC so that sheet re-renders cannot overwrite the dialog.
+    if (el === frame) children.push(snapshot(layer));
+    return [id, el.localName, props(el), children];
   }
   const changes = new Map();
   function schedule(el, subtree) {
-    if (!ids.has(el) || !frame.contains(el)) return;
+    if (!ids.has(el) || !contains(el)) return;
     changes.set(el, subtree || changes.get(el) || false);
     timer ??= setTimeout(flush, 35);
   }
@@ -114,7 +107,7 @@ export function mirror(frame, link, signal, fail) {
     timer = undefined;
     const patches = [];
     for (const [el, subtree] of changes) {
-      if (!frame.contains(el)) continue;
+      if (!contains(el)) continue;
       let ancestor = el.parentElement;
       while (ancestor && !changes.get(ancestor)) ancestor = ancestor.parentElement;
       if (ancestor) continue;
@@ -123,7 +116,7 @@ export function mirror(frame, link, signal, fail) {
     }
     changes.clear();
     if (patches.some(p => p.tree)) {
-      for (const [id, el] of controls) if (!frame.contains(el)) controls.delete(id);
+      for (const [id, el] of controls) if (!contains(el)) controls.delete(id);
     }
     if (patches.length) transmit({ patches });
   }
@@ -143,13 +136,17 @@ export function mirror(frame, link, signal, fail) {
     controls.clear();
     changes.clear();
   }, { once: true });
-  for (const type of ["input", "change"]) {
-    frame.addEventListener(type, e => schedule(e.target, false), { capture: true, signal });
+  for (const root of [frame, layer]) {
+    for (const type of ["input", "change"]) {
+      root.addEventListener(type, e => schedule(e.target, false), { capture: true, signal });
+    }
+    observer.observe(root, { subtree: true, attributes: true, childList: true, characterData: true });
   }
   link.on("data", data => {
     if (signal.aborted || !Number.isSafeInteger(data?.id)) return;
     const el = controls.get(data.id);
-    if (!el || !frame.contains(el) || el.matches(":disabled") || el.closest(omitted + ", [inert], [hidden], [aria-disabled=true]")) return;
+    if (!el || !contains(el) || el.matches(":disabled") || el.closest(omitted + ", [inert], [hidden], [aria-disabled=true]")) return;
+    if (layer.lastElementChild && !layer.lastElementChild.contains(el)) return;
     if (data.type === "click" && el.matches(actions) && !el.closest("a[href]:not([href^='#']), [onclick], nav [data-tab]")) {
       el.click?.();
     } else if (data.type === "change" && el.matches("input,textarea,select") && !el.readOnly
@@ -160,10 +157,7 @@ export function mirror(frame, link, signal, fail) {
       for (const event of ["input", "change"]) el.dispatchEvent(new Event(event, { bubbles: true }));
     }
   });
-  const styles = Array.from(doc.head.querySelectorAll('link[rel="stylesheet"],style'), el =>
-    el.href ? { href: asset(el.href) } : { css: el.textContent });
-  transmit({ tree: snapshot(frame), styles, base: base.href, html: props(doc.documentElement), body: props(doc.body) });
-  observer.observe(frame, { subtree: true, attributes: true, childList: true, characterData: true });
+  transmit({ tree: snapshot(frame), base: "about:blank", html: props(doc.documentElement), body: props(doc.body) });
   queued.then(() => fonts(doc, send, signal)).catch(console.warn)
     .finally(() => send({ type: "ready" }));
 }

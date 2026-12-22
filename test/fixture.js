@@ -30,6 +30,31 @@ class NPCSheetPF2e extends ActorSheetPF2e { actor = { type: "npc" }; }
 class ItemSheetPF2e extends Sheet {}
 class WeaponSheetPF2e extends ItemSheetPF2e { item = { type: "weapon" }; }
 
+function modifierDialog(actor, name = "CheckModifiersDialog", submit = () => {}) {
+  const el = document.createElement("section");
+  el.className = "window-app roll-modifiers-dialog dialog";
+  el.innerHTML = '<header class="window-header"><a class="header-button close">Close</a></header>' +
+    '<div class="window-content"><form><input type="checkbox" checked><button type="submit">Roll +19</button></form></div>';
+  const app = {
+    element: [el],
+    context: name === "CheckModifiersDialog" ? { origin: { actor } } : { self: { actor } },
+    close() { Hooks.callAll("close" + name, app); el.remove(); }
+  };
+  el.querySelector("a").onclick = () => app.close();
+  el.querySelector("input").onchange = event => {
+    el.querySelector("button").textContent = event.target.checked ? "Roll +19" : "Roll +14";
+    Hooks.callAll("render" + name, app);
+  };
+  el.querySelector("form").onsubmit = event => {
+    event.preventDefault();
+    submit(el.querySelector("button").textContent);
+    app.close();
+  };
+  document.body.append(el);
+  Hooks.callAll("render" + name, app);
+  return app;
+}
+
 async function run(SheetClass) {
   function check(condition, message) {
     if (!condition) throw new Error(message);
@@ -88,6 +113,18 @@ async function run(SheetClass) {
   const win = frame.ownerDocument.defaultView;
   check(win !== window && [...manager.windows.values()].filter(entry => !entry.window.closed).length === 1, "open once");
   check(frame.offsetWidth === win.innerWidth, "fit frame");
+  if (sheet.actor) {
+    field.click();
+    const other = modifierDialog({});
+    check(other.element[0].ownerDocument === document, "unrelated actor");
+    other.close();
+    const roll = modifierDialog(sheet.actor);
+    check(roll.element[0].ownerDocument === win.document, "check with sheet");
+    roll.element[0].querySelector("input").click();
+    check(roll.element[0].querySelector("button").textContent === "Roll +14", "modifier");
+    roll.element[0].querySelector("button").click();
+    check(!win.document.querySelector(".roll-modifiers-dialog"), "submitted");
+  }
   field.value = "25";
   field.dispatchEvent(new Event("change"));
   check(sheet.value === "25", "live input");
@@ -116,10 +153,20 @@ async function run(SheetClass) {
   const pip = frame.ownerDocument.defaultView;
   check(pip !== window && pip.document.body.classList.contains("detached"), "floating document");
   check(pip.document.querySelector("style") && field.value === "25", "styles and state");
+  let damage;
+  if (sheet.actor) {
+    field.click();
+    damage = modifierDialog(sheet.actor, "DamageModifierDialog");
+    check(damage.element[0].ownerDocument === pip.document, "floating damage");
+  }
   field.value = "19";
   field.dispatchEvent(new Event("change"));
   check(sheet.value === "19", "live floating input");
   button.click();
+  if (damage) {
+    check(damage.element[0].parentNode === document.body, "pending damage restored");
+    damage.close();
+  }
   check(pip.closed && frame.parentNode === document.body, "floating return");
   await toggle(1);
   frame.ownerDocument.defaultView.close();

@@ -19,7 +19,7 @@
     "Disconnected": "Se perdió la conexión o venció el enlace. Volvé a intentarlo.",
     "Connecting": "Conectando…",
     "Receiver": "URL del receptor de la tablet",
-    "ReceiverHint": "Dejá vacío para usar el servidor local en el puerto 8787. Para un receptor alojado, usá una URL HTTPS de confianza.",
+    "ReceiverHint": "Dejá vacío para usar GitHub Pages. Si alojás tu propio receptor, ingresá su URL HTTPS de confianza.",
     "TabletError": "No se pudo sincronizar la ficha. Volvé a vincular la tablet."
   }
 }

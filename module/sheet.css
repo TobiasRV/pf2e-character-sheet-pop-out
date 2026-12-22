@@ -87,3 +87,33 @@ dialog.pf2e-pair[open]:not(:modal) { inset: auto auto 12px 12px; padding: 8px; }
 .pf2e-pair img { width: 100%; max-width: 300px; }
 .pf2e-pair strong { font-size: 2rem; letter-spacing: .2em; }
 .pf2e-pair button { background: #721c16; color: white; margin-top: 6px; width: 100%; }
+
+.pf2e-roll-layer:empty {
+  display: none;
+}
+
+.pf2e-roll-layer:not(:empty) {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483646;
+  display: grid;
+  place-items: center;
+  background: #0006;
+  pointer-events: auto;
+  overflow: auto;
+}
+
+.pf2e-roll-layer > .window-app.roll-modifiers-dialog {
+  position: relative !important;
+  inset: auto !important;
+  margin: 0 !important;
+  transform: none !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  height: auto !important;
+  pointer-events: auto;
+}
+
+.pf2e-roll-layer > .window-app:not(:last-child) {
+  display: none !important;
+}

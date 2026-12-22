@@ -5,15 +5,10 @@ import qr from "./qr.js";
 const randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)),
   byte => byte.toString(16).padStart(2, "0")).join("");
 
-export function startTablet({ win, frame, events }, label, close) {
+export function startTablet({ win, frame, events, layer }, label, close) {
   const configured = game.settings.get("pf2e-character-sheet-pop-out", "receiver").trim();
-  const url = new URL(configured || game.data.addresses.local || location.origin);
-  if (!configured) {
-    url.protocol = "http:";
-    url.port = "8787";
-    url.pathname = "/";
-    url.search = "";
-  } else if (url.protocol !== "https:") {
+  const url = new URL(configured || "https://tobiasrv.github.io/pf2e-character-sheet-pop-out/");
+  if (url.protocol !== "https:") {
     close();
     ui.notifications.error(label("ReceiverHint"));
     return;
@@ -105,7 +100,7 @@ export function startTablet({ win, frame, events }, label, close) {
         if (!link.open || signal.aborted) return lost();
         clearTimeout(timer);
         approved = true;
-        mirror(frame, link, signal, error => {
+        mirror(frame, layer, link, signal, error => {
           console.error("PF2e tablet", error);
           fail("TabletError");
         });

@@ -19,7 +19,7 @@
     "Disconnected": "Disconnected or link expired. Please try again.",
     "Connecting": "Connecting…",
     "Receiver": "Tablet receiver URL",
-    "ReceiverHint": "Leave blank for the local server on port 8787. For a hosted receiver, use a trusted HTTPS URL.",
+    "ReceiverHint": "Leave blank to use GitHub Pages. For your own receiver, enter a trusted HTTPS URL.",
     "TabletError": "Could not synchronize the sheet. Reconnect the tablet."
   }
 }

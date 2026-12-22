@@ -24,6 +24,7 @@ shutil.copytree(root, web, dirs_exist_ok=True)
 shutil.copytree(scripts / "detached", web / "scripts/detached")
 (web / "detached").mkdir()
 (web / "detached/index.html").write_text("<!doctype html><body></body>")
+(web / "icon.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"></svg>')
 fixture = Path(__file__).with_name("fixture.js").read_text()
 (web / "index.html").write_text(f"""<!doctype html><link rel="stylesheet" href="/sheet.css">
 <body style="margin:0"><script>{manager}
@@ -96,9 +97,15 @@ with tempfile.TemporaryDirectory() as profile:
             </div></form>`;
           window.rolls = 0;
           frame.querySelector("button").addEventListener("click", () => {
-            frame.querySelector("button").textContent = "Rolled " + ++window.rolls;
+            modifierDialog(sheet.actor, "CheckModifiersDialog", result => {
+              window.result = result;
+              frame.querySelector("button").textContent = "Rolled " + ++window.rolls;
+            });
           });
           frame.querySelector("input").onchange = e => window.hp = e.target.value;
+          const icon = document.createElement("img");
+          icon.src = "/icon.svg";
+          frame.append(icon);
           document.body.append(frame);
           const buttons = [];
           Hooks.callAll("getActorSheetPF2eHeaderButtons", sheet, buttons);
@@ -114,10 +121,13 @@ with tempfile.TemporaryDirectory() as profile:
         wait_for(lambda: evaluate(popup, '!!document.querySelector("dialog button")'))
 
         evaluate(popup, 'document.querySelector("dialog button").click()')
-        fragment = wait_for(lambda: evaluate(host, 'document.querySelector("dialog input")?.value.split("#")[1]'))
-        evaluate(host, 'open(' + json.dumps(origin + "/tablet/receiver/index.html#" + fragment) + ');void 0')
+        pairing = wait_for(lambda: evaluate(host, 'document.querySelector("dialog input")?.value'))
+        assert pairing.startswith("https://tobiasrv.github.io/pf2e-character-sheet-pop-out/?mirror=6#")
+        fragment = pairing.split("#")[1]
+        receiver = pairing if os.getenv("TEST_PAGES") else origin + "/tablet/receiver/index.html#" + fragment
+        evaluate(host, 'open(' + json.dumps(receiver) + ');void 0')
         code = wait_for(lambda: evaluate(host, 'document.querySelector("dialog strong")?.textContent'))
-        tablet = next(t for t in tabs() if "/tablet/receiver/" in t["url"])
+        tablet = next(t for t in tabs() if t["url"].startswith(receiver.split("?")[0].split("#")[0]))
         wait_for(lambda: code in evaluate(tablet, 'document.body.innerText'))
         assert evaluate(tablet, 'document.querySelector("iframe").hidden')
         evaluate(host, 'document.querySelector("dialog button").click()')
@@ -130,15 +140,27 @@ with tempfile.TemporaryDirectory() as profile:
           find("summary").click();
           find(".scroller").scrollTop = 180;
         """)
+        wait_for(lambda: evaluate(tablet, 'find("img").src.startsWith("data:image/svg+xml") && find("img").naturalWidth === 12'))
         assert evaluate(tablet, '''find(".scroller").scrollTop === 180 && find("details").open &&
           !find("script, [onclick], input[type=password], .window-header") && find(".scroller").offsetWidth > 0''')
         assert evaluate(popup, 'document.querySelector(".scroller").scrollTop === 0 && document.querySelector("nav a").classList.contains("active")')
         evaluate(tablet, """
-          find("button").click();
           find("input").value = "17";
           find("input").dispatchEvent(new Event("change", { bubbles:true }));
+          find("button").click();
         """)
-        wait_for(lambda: evaluate(host, 'window.rolls === 1 && window.hp === "17"'))
+        wait_for(lambda: evaluate(tablet, '!!find(".pf2e-roll-layer .close")'))
+        evaluate(tablet, 'find(".pf2e-roll-layer .close").click()')
+        wait_for(lambda: evaluate(tablet, '!find(".roll-modifiers-dialog")'))
+        assert evaluate(host, 'window.rolls === 0')
+        evaluate(tablet, 'find("button").click()')
+        wait_for(lambda: evaluate(tablet, '!!find(".roll-modifiers-dialog input")'))
+        evaluate(tablet, 'find(".roll-modifiers-dialog input").click()')
+        wait_for(lambda: evaluate(tablet, 'find(".roll-modifiers-dialog button").textContent === "Roll +14"'))
+        evaluate(tablet, """
+          find(".roll-modifiers-dialog button").click();
+        """)
+        wait_for(lambda: evaluate(host, 'window.rolls === 1 && window.result === "Roll +14" && window.hp === "17"'))
         wait_for(lambda: evaluate(tablet, 'find("button").textContent === "Rolled 1"'))
         evaluate(popup, """
           const form = document.querySelector("form");

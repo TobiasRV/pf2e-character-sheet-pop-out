@@ -34,19 +34,23 @@ La opción flotante requiere un navegador compatible, como Chrome o Edge de escr
 
 **Volver** (**Return**) o cerrar la ventana externa devuelve la ficha al tablero. La **X de la ficha** cierra la ficha.
 
-El módulo mueve el formulario original a la ventana elegida. Conserva los permisos del usuario. Funciona con personajes, PNJ (incluida la ficha simple), familiares, peligros, botín, vehículos, grupos, reinos y ejércitos. También admite fichas de objetos como armas, hechizos y dotes. El panel rápido de ataques queda excluido. Algunos diálogos y mensajes de chat pueden aparecer en la ventana principal.
+El módulo mueve el formulario original a la ventana elegida. Conserva los permisos del usuario. Funciona con personajes, PNJ (incluida la ficha simple), familiares, peligros, botín, vehículos, grupos, reinos y ejércitos. También admite fichas de objetos como armas, hechizos y dotes. El panel rápido de ataques queda excluido.
 
-## Enviar a tablet (prototipo 0.4.0)
+Cuando iniciás una tirada desde la ficha separada, el cuadro de modificadores de prueba o daño de PF2e aparece sobre la misma ficha. Podés ajustar los modificadores, confirmar la tirada o cancelar con Esc. Si cerrás la ventana separada con una tirada pendiente, el cuadro vuelve a la ventana principal. El módulo solo mueve el cuadro si identifica al mismo actor y la ficha recibió un clic en los últimos tres segundos. Los demás diálogos y el chat pueden aparecer en la ventana principal.
+
+## Enviar a tablet (prototipo 0.5.0)
 
 La tablet renderiza una copia del DOM de la ficha en un marco aislado, sin scripts de la partida. El desplazamiento, el zoom del navegador, las pestañas y las descripciones ya cargadas funcionan localmente. Las tiradas, los cambios de campos y las acciones que requieren lógica de PF2e se ejecutan en la PC con los permisos del jugador. La PC envía las partes de la ficha que cambian por WebRTC. Una reconstrucción completa del formulario requiere reenviarlo. No hay captura de pantalla ni transmisión de video.
 
-Dejá abierta la ficha separada en la PC. La tablet necesita acceder a las imágenes y hojas de estilo de Foundry en la misma red. Los diálogos externos se manejan en la PC. Los editores enriquecidos, arrastrar objetos y algunos controles personalizados no están soportados. Autorizá únicamente dispositivos propios. La copia incluye el contenido de las pestañas inactivas.
+Dejá abierta la ficha separada en la PC. El módulo envía los estilos, las fuentes y las imágenes locales de la ficha por la conexión WebRTC. Las imágenes locales de más de 5 MiB o de formatos no admitidos pueden no mostrarse. Podés ajustar los modificadores y confirmar o cancelar la tirada desde la tablet. Los demás diálogos externos se manejan en la PC. Los editores enriquecidos, arrastrar objetos y algunos controles personalizados no están soportados. Autorizá únicamente dispositivos propios. La copia incluye el contenido de las pestañas inactivas.
 
 1. Conectá ambos dispositivos a la misma red de confianza con acceso a Internet. PeerJS Cloud intercambia datos de señalización para iniciar la conexión. No se configura un servidor TURN. Si la red aísla los dispositivos, la conexión directa puede fallar.
-2. Para una prueba local, desde la raíz del proyecto ejecutá `python3 -m http.server 8787 --bind IP_LOCAL --directory module/tablet/receiver` con la IPv4 de red local del servidor de Foundry. Dejalo abierto mientras vinculás los dispositivos. El servidor solo entrega los archivos estáticos del receptor por HTTP. Detenelo con Ctrl+C cuando termines. La URL se genera con la dirección local que anuncia Foundry. Como alternativa, alojá el contenido de `module/tablet/receiver` en un sitio HTTPS de confianza y configurá su URL en los ajustes del módulo para prescindir del proceso local. Foundry 14 sirve los HTML del módulo como texto plano.
+2. El QR abre el [receptor de GitHub Pages](https://tobiasrv.github.io/pf2e-character-sheet-pop-out/). No hace falta iniciar un servidor auxiliar. Dejá vacío el ajuste **URL del receptor de la tablet** para usar Pages. Si preferís alojarlo vos, publicá el contenido de `module/tablet/receiver` en un sitio HTTPS de confianza y configurá su URL.
 3. En la PC pulsá **Separar → Enviar a tablet → Compartir ficha**.
 4. En la ventana principal de Foundry, escaneá el QR con la tablet en los próximos dos minutos. Mantené privado el enlace. Autorizá solo si los códigos coinciden. La tablet puede pulsar los controles de la ficha con los permisos de tu usuario.
 5. Para terminar, pulsá **Desconectar** en la tablet o **Finalizar** en la PC. Si recargás la página de la tablet, volvé a vincularla.
+
+GitHub Pages sirve los archivos estáticos de la rama `gh-pages`. Para actualizar el receptor, publicá únicamente el contenido de `module/tablet/receiver` en la raíz de esa rama. Los datos del personaje no se publican en GitHub.
 
 El receptor incluye PeerJS 1.5.5 adaptado para exportar Peer como módulo ES. Para el QR se usa qrcode-generator 2.0.4. Ambas bibliotecas se distribuyen con licencia MIT.
 
@@ -54,7 +58,7 @@ El receptor incluye PeerJS 1.5.5 adaptado para exportar Peer como módulo ES. Pa
 
 Ejecutá `python test/smoke.py` desde el proyecto. Usa Chrome en modo headless, el gestor de ventanas y el script de ventana externa de la instalación local de Foundry, con fichas simuladas de personaje, PNJ y objeto. No inicia sesión en ningún mundo. Las variables `CHROME` y `FOUNDRY_SCRIPTS` permiten indicar el ejecutable y el directorio de scripts de Foundry.
 
-Para probar WebRTC, ejecutá `python3 test/tablet.py` con Chrome y el paquete Python `websockets`. El test usa un perfil temporal y conecta dos páginas mediante PeerJS Cloud. Comprueba la autorización, las pestañas locales, el desplazamiento, el envío de una acción y una edición, la restauración del estado tras reconstruir el formulario y la desconexión.
+Para probar WebRTC, ejecutá `python3 test/tablet.py` con Chrome y el paquete Python `websockets`. Con `TEST_PAGES=1 python3 test/tablet.py` se verifica el receptor publicado usando una ficha simulada. El test usa un perfil temporal y conecta dos páginas mediante PeerJS Cloud. Comprueba la autorización, las pestañas locales, el desplazamiento, el envío de una acción y una edición, la restauración del estado tras reconstruir el formulario y la desconexión.
 
 Para validar la integración en una partida de prueba, separá una ficha, cambiá de pestaña, editá los PG y comprobá el cambio en el token. Hacé una tirada y verificá el chat. Modificá los PG desde el tablero y comprobá la actualización en la ficha separada. Probá **Volver**, el cierre de la ventana externa y el cierre desde la ficha.
 
